@@ -1,15 +1,24 @@
-import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument } from 'mongoose';
+import { Injectable } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import { User, UserDocument } from './schemas/user.schema';
 
-export type UserDocument = HydratedDocument<User>;
+@Injectable()
+export class UsersService {
+  constructor(
+    @InjectModel(User.name)
+    private readonly userModel: Model<User>,
+  ) {}
 
-@Schema()
-export class User {
-  @Prop({ required: true, unique: true })
-  email!: string;
+  findByEmail(email: string): Promise<UserDocument | null> {
+    return this.userModel.findOne({ email }).exec();
+  }
 
-  @Prop({ required: true, select: false })
-  passwordHash!: string;
+  findByEmailWithPassword(email: string): Promise<UserDocument | null> {
+    return this.userModel.findOne({ email }).select('+passwordHash').exec();
+  }
+
+  create(data: { email: string; passwordHash: string }): Promise<UserDocument> {
+    return this.userModel.create(data);
+  }
 }
-
-export const UserSchema = SchemaFactory.createForClass(User);
